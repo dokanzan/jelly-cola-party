@@ -158,7 +158,7 @@ async function hostCommand(command, extra = {}) {
   const snap = await api(`/rooms/${state.room.code}/host`, { method:"POST", body:{ host_token:state.hostToken, command, ...extra } });
   applySnapshot(snap); return snap;
 }
-async async function startGame() {
+async function startGame() {
   if (!state.isHost) return;
   state.round = 1;
   await startRound(1);
@@ -234,7 +234,7 @@ async function checkTextAnswer() {
   if (value.replace(/[^a-z0-9]/g,"") === answer.replace(/[^a-z0-9]/g,"")) await submitWin();
   else { const fb = $("gameFeedback"); fb.textContent = "Not quite — give it another shot!"; fb.className = "feedback bad"; }
 }
-async async function submitWin() {
+async function submitWin() {
   if (!state.game || state.game.solved || state.game.submitting) return;
   state.game.submitting = true;
   try {
