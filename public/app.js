@@ -99,8 +99,12 @@ function applySnapshot(snap) {
   if (state.room.status === "lobby") {
     state.returnedToLobby = false;
     if (!$("lobbyScreen").classList.contains("active")) openLobby({ room: state.room, players: state.players });
-  } else if (state.room.status === "playing" && !$("gameScreen").classList.contains("active") && (!state.returnedToLobby || state.room.game_state?.started_at !== state.lastStartedAt)) {
-    loadGameFromRoom();
+  } else if (state.room.status === "playing" && (!state.returnedToLobby || state.room.game_state?.started_at !== state.lastStartedAt)) {
+    if (!$("gameScreen").classList.contains("active") || state.room.game_state?.started_at !== state.lastStartedAt) loadGameFromRoom();
+    else if (state.game && state.room.game_state?.winner && !state.game.winner) {
+      state.game.winner = state.room.game_state.winner;
+      renderWinnerState();
+    }
   } else if (state.room.status === "results" && !$("resultsScreen").classList.contains("active")) {
     state.returnedToLobby = false;
     renderResults(); show("resultsScreen");
@@ -153,22 +157,37 @@ async function hostCommand(command, extra = {}) {
 }
 async function startGame() {
   if (!state.isHost) return;
+  state.round = 1;
+  await startRound(1);
+}
+async function startRound(round) {
+  if (!state.isHost) return;
   const q = newQuestion(state.selectedGame);
   try {
-    await hostCommand("start", { game_id:state.selectedGame, game_state:{ question:q, round:state.round, started_at:Date.now() } });
+    await hostCommand("start", { game_id:state.selectedGame, game_state:{ question:q, round, started_at:Date.now(), winner:null } });
     loadGameFromRoom();
   } catch (e) { toast(e.message); }
+}
+async function nextRound() {
+  if (!state.isHost || !state.game?.winner) return;
+  if (state.game.round >= 3) {
+    try { state.round = 1; await hostCommand("select"); openLobby({ room:state.room, players:state.players }); }
+    catch (e) { toast(e.message); }
+    return;
+  }
+  await startRound(state.game.round + 1);
 }
 function loadGameFromRoom() {
   stopGameTimer();
   const id = state.room.game_id || "word"; const g = games[id]; const gs = state.room.game_state || {};
   state.lastStartedAt = gs.started_at || null;
-  state.game = { id, question:gs.question || newQuestion(id), round:gs.round || state.round, guessed:[], hintShown:false, solved:false };
+  state.game = { id, question:gs.question || newQuestion(id), round:gs.round || state.round, guessed:[], hintShown:false, solved:!!gs.winner, winner:gs.winner || null };
   $("gameRoomCode").textContent = state.room.code; $("roundLabel").textContent = `ROUND ${String(state.game.round).padStart(2,"0")}`;
   $("gameKicker").textContent = g.kicker; $("gameTitle").innerHTML = g.title.replace("Word","<em>Word</em>").replace("Emoji","<em>Emoji</em>").replace("That?!","<em>That?!</em>").replace("Rush","<em>Rush</em>");
   $("gameInstruction").textContent = g.instruction;
   state.returnedToLobby = false;
   show("gameScreen"); renderGame(); renderGameNavigation();
+  if (state.game.winner) renderWinnerState();
 }
 function renderGame() {
   const { id, question } = state.game;
@@ -218,13 +237,44 @@ async function submitWin() {
       method:"POST",
       body:{ player_id:state.playerId, player_token:state.playerToken, points:100 }
     });
-    state.game.solved = true;
-    renderGame();
-    renderGameNavigation();
-    toast("Nice one! +100 points");
+    const snap = await api(`/rooms/${state.room.code}`);
+    applySnapshot(snap);
+    if (snap.room.game_state?.winner) {
+      state.game.winner = snap.room.game_state.winner;
+      state.game.solved = true;
+      renderWinnerState();
+    }
+    toast(state.game.winner?.player_id === state.playerId ? "You got it first! +100 points 🎉" : "Round claimed by another player.");
   } catch (e) {
     state.game.submitting = false;
-    toast(e.message || "Could not save your score. Try again.");
+    if (e.message.includes("already") || e.message.includes("claimed") || e.message.includes("won")) {
+      try { applySnapshot(await api(`/rooms/${state.room.code}`)); } catch {}
+    } else toast(e.message || "Could not save your score. Try again.");
+  }
+}
+function renderWinnerState() {
+  if (!state.game?.winner) return;
+  stopGameTimer();
+  const winner = state.players.find(p => p.id === state.game.winner.player_id);
+  const name = winner?.name || state.game.winner.name || "A player";
+  document.querySelectorAll("#gameContent input, #gameContent button, #gameActions button").forEach(el => { el.disabled = true; });
+  let panel = $("roundWinner");
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.id = "roundWinner";
+    panel.className = "round-winner-panel";
+    $("gameContent").appendChild(panel);
+  }
+  panel.innerHTML = `<div class="winner-crown">👑</div><div class="winner-eyebrow">ROUND ${state.game.round} WINNER</div><h3>${escapeHtml(name)} got it first!</h3><p>+100 points · Everyone ready for the next round?</p>`;
+  const nav = $("gameNavActions");
+  if (state.isHost) {
+    nav.innerHTML = state.game.round < 3
+      ? `<button class="btn btn-primary" id="nextRoundBtn">Next round ${state.game.round + 1} of 3 ↗</button><button class="btn btn-ghost" id="gameEndPartyBtn">End party &amp; show scores</button>`
+      : `<button class="btn btn-primary" id="nextRoundBtn">Finish 3 rounds · Back to lobby ↗</button><button class="btn btn-ghost" id="gameEndPartyBtn">End party &amp; show scores</button>`;
+    $("nextRoundBtn").onclick = nextRound;
+    $("gameEndPartyBtn").onclick = endParty;
+  } else {
+    nav.innerHTML = `<div class="round-waiting">Waiting for the host to start the next round…</div>`;
   }
 }
 function stopGameTimer() { if (state.timer) clearInterval(state.timer); state.timer = null; }
@@ -274,10 +324,9 @@ function renderGameNavigation() {
   const nav = $("gameNavActions");
   if (!nav) return;
   nav.innerHTML = state.isHost
-    ? `<button class="btn btn-ghost" id="gameEndPartyBtn">End party &amp; show scores</button>`
-    : `<button class="btn btn-ghost" id="guestLobbyBtn">← Back to lobby</button>`;
+    ? `<span class="round-progress">ROUND ${state.game?.round || 1} <i>/</i> 3</span><button class="btn btn-ghost" id="gameEndPartyBtn">End party &amp; show scores</button>`
+    : `<span class="round-progress">ROUND ${state.game?.round || 1} <i>/</i> 3</span>`;
   if (state.isHost) $("gameEndPartyBtn").onclick = endParty;
-  else $("guestLobbyBtn").onclick = backToSelect;
 }
 function renderResults() {
   const sorted = [...state.players].sort((a,b)=>b.score-a.score);
