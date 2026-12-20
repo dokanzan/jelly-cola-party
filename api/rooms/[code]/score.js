@@ -58,7 +58,8 @@ module.exports = async (req, res) => {
       .update({ game_state: lockedState, updated_at: new Date().toISOString() })
       .eq("id", room.id)
       .eq("status", "playing")
-      .eq("game_state", room.game_state)
+      .eq("game_state->>started_at", String(room.game_state?.started_at || ""))
+      .is("game_state->winner", null)
       .select("id, code, status, game, game_state, created_at, updated_at")
       .maybeSingle();
 
