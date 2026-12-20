@@ -2524,3 +2524,15 @@ body {
   .game-actions { flex-direction: column; }
   .game-actions .btn { width: 100%; }
 }
+
+
+/* Individual game identities */
+.game-content-word { border-top: 5px solid #a77be0; }
+.game-content-word .clue-label { color: #8d63c5; }
+.game-content-emoji { border-top: 5px solid #ee83bb; }
+.game-content-emoji .emoji-puzzle { background: radial-gradient(circle at 25% 20%, #fff, transparent 35%), linear-gradient(135deg,#ffe1ef,#f2e2ff 55%,#dff3ff); }
+.game-content-mystery { border-top: 5px solid #71c9c6; }
+.game-content-mystery .mystery-visual { background: radial-gradient(circle at 25% 20%,#fff,transparent 35%),linear-gradient(135deg,#dcf8f1,#e2edff 60%,#f4e7ff); }
+.game-content-rush { border-top: 5px solid #f2a64e; }
+.game-content-rush .rush-timer { border-color: #ffe1b7; background: radial-gradient(circle,#fff 40%,#fff5e8); color: #d77b28; }
+.game-content-rush .rush-prompt { color: #a85f25; }
