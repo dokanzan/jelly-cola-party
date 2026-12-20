@@ -45,6 +45,28 @@ module.exports = async (req, res) => {
       return res.status(401).json({ error: "Invalid player session." });
     }
 
+    if (room.status !== "playing" || room.game_state?.winner) {
+      return res.status(409).json({ error: "This round has already been claimed." });
+    }
+
+    const winner = { player_id: player.id, name: null, points, claimed_at: new Date().toISOString() };
+    const lockedState = { ...(room.game_state || {}), winner };
+
+    // Compare-and-set the room state: only the first correct submission can lock this round.
+    const { data: lockedRoom, error: lockError } = await db
+      .from("rooms")
+      .update({ game_state: lockedState, updated_at: new Date().toISOString() })
+      .eq("id", room.id)
+      .eq("status", "playing")
+      .eq("game_state", room.game_state)
+      .select("id, code, status, game, game_state, created_at, updated_at")
+      .maybeSingle();
+
+    if (lockError) throw lockError;
+    if (!lockedRoom) {
+      return res.status(409).json({ error: "This round has already been claimed." });
+    }
+
     const { error: updateError } = await db
       .from("players")
       .update({ score: player.score + points })
@@ -62,8 +84,8 @@ module.exports = async (req, res) => {
 
     return res.status(200).json({
       room: {
-        ...room,
-        game_id: room.game
+        ...lockedRoom,
+        game_id: lockedRoom.game
       },
       players
     });
