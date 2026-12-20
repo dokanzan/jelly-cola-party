@@ -3,7 +3,7 @@ const API = "/api";
 const state = {
   room: null, players: [], playerId: null, playerToken: null, hostToken: null,
   isHost: false, selectedGame: "word", poller: null, game: null, round: 1,
-  sound: false, lastRoomUpdated: null, timer: null, timeLeft: 5, rushAnswers: [], returnedToLobby: false, lastStartedAt: null
+  sound: false, lastRoomUpdated: null, timer: null, autoAdvanceTimer: null, autoAdvanceStartedAt: null, timeLeft: 5, rushAnswers: [], returnedToLobby: false, lastStartedAt: null
 };
 const games = {
   word: { title: "Crack the Word", kicker: "MINI GAME 01", instruction: "A clue, a mystery word, and your brilliant brain." },
@@ -186,6 +186,9 @@ async function nextRound() {
 }
 function loadGameFromRoom() {
   stopGameTimer();
+  if (state.autoAdvanceTimer) clearTimeout(state.autoAdvanceTimer);
+  state.autoAdvanceTimer = null;
+  state.autoAdvanceStartedAt = null;
   const id = state.room.game_id || "word"; const g = games[id]; const gs = state.room.game_state || {};
   state.lastStartedAt = gs.started_at || null;
   state.game = { id, question:gs.question || newQuestion(id), round:gs.round || state.round, guessed:[], hintShown:false, solved:!!gs.winner, winner:gs.winner || null };
@@ -208,23 +211,36 @@ function renderGame() {
     content.querySelectorAll("[data-letter]").forEach(b => b.addEventListener("click", () => guessLetter(b.dataset.letter)));
     $("answerBtn").onclick = checkTextAnswer;
     $("answerInput").addEventListener("keydown", e => { if (e.key === "Enter") checkTextAnswer(); });
-    actions.innerHTML = `<button class="btn btn-ghost" id="hintBtn">💡 Show a hint</button>`;
-    $("hintBtn").onclick = () => { state.game.hintShown = true; toast(question.hint); };
+    actions.innerHTML = `<button class="btn btn-ghost" id="hintBtn">💡 Reveal a hint</button>`;
+    $("hintBtn").onclick = () => revealHint(question.hint);
   } else if (id === "emoji") {
     content.innerHTML = `<div class="clue-label">WHAT DO THESE EMOJIS MEAN?</div><div class="emoji-puzzle">${question.clue}</div><input class="answer-input" id="answerInput" placeholder="Type your answer..." autocomplete="off"><div class="feedback" id="gameFeedback"></div>`;
     actions.innerHTML = `<button class="btn btn-primary" id="answerBtn">Lock it in ↗</button><button class="btn btn-ghost" id="hintBtn">💡 Hint</button>`;
-    $("answerBtn").onclick = () => checkTextAnswer(); $("hintBtn").onclick = () => toast(question.hint);
+    $("answerBtn").onclick = () => checkTextAnswer(); $("hintBtn").onclick = () => revealHint(question.hint);
     $("answerInput").addEventListener("keydown", e => { if (e.key === "Enter") checkTextAnswer(); });
   } else if (id === "mystery") {
     content.innerHTML = `<div class="clue-label">CAN YOU IDENTIFY THIS?</div><div class="mystery-visual">${question.clue}</div><div class="clue-text">What are we looking at?</div><input class="answer-input" id="answerInput" placeholder="Your answer..." autocomplete="off"><div class="feedback" id="gameFeedback"></div>`;
     actions.innerHTML = `<button class="btn btn-primary" id="answerBtn">Submit answer ↗</button><button class="btn btn-ghost" id="hintBtn">💡 Reveal a clue</button>`;
-    $("answerBtn").onclick = () => checkTextAnswer(); $("hintBtn").onclick = () => toast(question.hint);
+    $("answerBtn").onclick = () => checkTextAnswer(); $("hintBtn").onclick = () => revealHint(question.hint);
     $("answerInput").addEventListener("keydown", e => { if (e.key === "Enter") checkTextAnswer(); });
   } else {
     content.innerHTML = `<div class="clue-label">YOU HAVE FIVE SECONDS</div><div class="rush-timer" id="rushTimer">5.0</div><div class="rush-prompt">${escapeHtml(question.prompt)}</div><p class="muted">${escapeHtml(question.hint)}</p><input class="answer-input rush-input" id="rushInput" placeholder="Type your answers, separated by commas..." autocomplete="off"><div class="feedback" id="gameFeedback"></div>`;
     actions.innerHTML = `<button class="btn btn-primary" id="rushStartBtn">Start countdown ⚡</button><button class="btn btn-ghost" id="rushSubmitBtn" disabled>Submit</button>`;
     $("rushStartBtn").onclick = startRush; $("rushSubmitBtn").onclick = finishRush;
   }
+}
+function revealHint(hint) {
+  if (!state.game || state.game.hintShown) return;
+  state.game.hintShown = true;
+  let box = $("gameHint");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "gameHint";
+    box.className = "hint-box";
+    $("gameContent").appendChild(box);
+  }
+  box.textContent = `💡 ${hint}`;
+  toast("A little clue is on the way!");
 }
 function guessLetter(letter) {
   if (state.game.guessed.includes(letter) || state.game.solved) return;
@@ -294,16 +310,27 @@ function renderWinnerState() {
     panel.className = "round-winner-panel";
     $("gameContent").appendChild(panel);
   }
-  panel.innerHTML = `<div class="winner-crown">👑</div><div class="winner-eyebrow">ROUND ${state.game.round} WINNER</div><h3>${escapeHtml(name)} got it first!</h3><p>+100 points · Everyone ready for the next round?</p>`;
+  panel.innerHTML = `<div class="winner-crown">👑</div><div class="winner-eyebrow">ROUND ${state.game.round} WINNER</div><h3>${escapeHtml(name)} got it first!</h3><p>+100 points · Get ready — the next round starts automatically!</p><div class="winner-confetti-line">✦ ✧ 🍬 ✧ ✦</div>`;
+  panel.classList.add("winner-celebrate");
   const nav = $("gameNavActions");
   if (state.isHost) {
-    nav.innerHTML = state.game.round < 3
-      ? `<button class="btn btn-primary" id="nextRoundBtn">Next round ${state.game.round + 1} of 3 ↗</button><button class="btn btn-ghost" id="gameEndPartyBtn">End party &amp; show scores</button>`
-      : `<button class="btn btn-primary" id="nextRoundBtn">Finish game · Back to lobby ↗</button><button class="btn btn-ghost" id="gameEndPartyBtn">End party &amp; show scores</button>`;
-    $("nextRoundBtn").onclick = nextRound;
+    nav.innerHTML = `<div class="auto-next-note"><span class="auto-pulse"></span> ${state.game.round < 3 ? "Next round loading automatically…" : "Final scoreboard loading automatically…"} <small>Need to finish early?</small></div><button class="btn btn-ghost" id="gameEndPartyBtn">Show final scores now</button>`;
     $("gameEndPartyBtn").onclick = endParty;
+    if (state.autoAdvanceStartedAt !== state.lastStartedAt) {
+      if (state.autoAdvanceTimer) clearTimeout(state.autoAdvanceTimer);
+      state.autoAdvanceStartedAt = state.lastStartedAt;
+      const roundStartedAt = state.lastStartedAt;
+      state.autoAdvanceTimer = setTimeout(async () => {
+        if (!state.isHost || !state.game?.winner || state.lastStartedAt !== roundStartedAt) return;
+        if (state.game.round < 3) await nextRound();
+        else {
+          try { await hostCommand("results"); renderResults(); show("resultsScreen"); launchConfetti(); }
+          catch (e) { toast(e.message); }
+        }
+      }, 3600);
+    }
   } else {
-    nav.innerHTML = `<div class="round-waiting">Waiting for the host to start the next round…</div>`;
+    nav.innerHTML = `<div class="round-waiting">🎉 ${state.game.round < 3 ? "Next round starts automatically in a moment…" : "The final scoreboard is coming up…"} </div>`;
   }
 }
 function stopGameTimer() { if (state.timer) clearInterval(state.timer); state.timer = null; }
@@ -362,10 +389,34 @@ function renderGameNavigation() {
   if (state.isHost) $("gameEndPartyBtn").onclick = endParty;
 }
 function renderResults() {
-  const sorted = [...state.players].sort((a,b)=>b.score-a.score);
-  $("leaderboard").innerHTML = sorted.map((p,i)=>`<div class="leader-row"><span class="leader-rank">${["🥇","🥈","🥉"][i] || String(i+1).padStart(2,"0")}</span><span class="leader-name">${escapeHtml(p.name)}</span><span class="leader-score">${p.score} pts</span></div>`).join("");
-  $("resultsHostActions").innerHTML = state.isHost ? `<button class="btn btn-primary" id="playAgainBtn">Play another round ↗</button><button class="btn btn-ghost" id="homeBtn">Finish party</button>` : `<p class="muted">Thanks for playing. The host can start another round.</p>`;
+  const sorted = [...state.players].sort((a,b)=>Number(b.score||0)-Number(a.score||0));
+  const champion = sorted[0];
+  const wrap = document.querySelector(".results-wrap");
+  let championPanel = $("championPanel");
+  if (!championPanel) { championPanel = document.createElement("div"); championPanel.id = "championPanel"; championPanel.className = "champion-panel"; $("leaderboard").before(championPanel); }
+  championPanel.innerHTML = champion
+    ? `<div class="champion-glow">👑</div><div class="champion-label">PARTY CHAMPION</div><h3>${escapeHtml(champion.name)}</h3><div class="champion-score">${Number(champion.score||0)} <small>POINTS</small></div><div class="champion-ribbon">🏆 THE JELLY COLA PARTY LEGEND 🏆</div>`
+    : `<div class="champion-glow">🎉</div><div class="champion-label">PARTY COMPLETE</div><h3>You're all legends!</h3>`;
+  $("leaderboard").innerHTML = sorted.map((p,i)=>`<div class="leader-row ${i===0?"leader-first":""}"><span class="leader-rank">${["🥇","🥈","🥉"][i] || String(i+1).padStart(2,"0")}</span><span class="leader-name">${escapeHtml(p.name)} ${p.is_host?"<small>HOST</small>":""}</span><span class="leader-score">${Number(p.score||0)} pts</span></div>`).join("");
+  $("resultsHostActions").innerHTML = state.isHost ? `<button class="btn btn-primary" id="playAgainBtn">Play another game ↗</button><button class="btn btn-ghost" id="homeBtn">Finish party</button>` : `<p class="muted">Thanks for bringing the energy. The host can start another game.</p>`;
   if (state.isHost) { $("playAgainBtn").onclick = backToSelect; $("homeBtn").onclick = () => { stopPolling(); sessionStorage.removeItem("jcp-session"); show("homeScreen"); }; }
+  if (wrap) wrap.classList.add("results-celebration");
+}
+function launchConfetti() {
+  const layer = document.createElement("div");
+  layer.className = "confetti-layer";
+  layer.setAttribute("aria-hidden","true");
+  const pieces = ["🍬","🍭","⭐","💖","✨","🎉","🟣","🩷"];
+  for (let i=0;i<34;i++) {
+    const bit = document.createElement("span");
+    bit.textContent = pieces[i % pieces.length];
+    bit.style.left = (Math.random()*100)+"%";
+    bit.style.animationDelay = (Math.random()*1.8)+"s";
+    bit.style.setProperty("--fall", (4+Math.random()*3)+"s");
+    layer.appendChild(bit);
+  }
+  document.body.appendChild(layer);
+  setTimeout(()=>layer.remove(),7600);
 }
 async function endParty() {
   if (!state.isHost) return;
