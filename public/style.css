@@ -2616,3 +2616,423 @@ body {
 @keyframes confettiFall { to { transform:translate3d(25px,110vh,0) rotate(720deg); opacity:.15; } }
 @media(max-width:640px) { .champion-panel { padding:23px 14px; } .champion-score { font-size:29px; } .auto-next-note { width:100%; } .game-nav-actions { padding:0 12px; } .game-nav-actions .btn { width:100%; } }
 @media(prefers-reduced-motion:reduce) { .confetti-layer span { animation:none; display:none; } }
+
+
+/* =========================================================
+   JELLY ARCADE — GAMEPLAY VISUAL REDESIGN
+   High-contrast typography, tactile controls, clear prompts.
+   ========================================================= */
+:root {
+  --arcade-ink: #241532;
+  --arcade-muted: #655574;
+  --arcade-paper: #fffaf4;
+  --arcade-line: #eadff0;
+  --arcade-pink: #e83f91;
+  --arcade-purple: #7045c5;
+  --arcade-shadow: 0 22px 65px rgba(24, 9, 39, .22);
+}
+
+#gameScreen {
+  background:
+    radial-gradient(ellipse at 12% 22%, rgba(255, 117, 183, .13), transparent 34%),
+    radial-gradient(ellipse at 90% 15%, rgba(155, 122, 255, .16), transparent 32%);
+}
+
+#gameScreen .game-top {
+  max-width: 1040px;
+  margin-top: 30px;
+}
+
+#gameScreen .game-top .back-link {
+  color: #f8eafa;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 11px 16px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 999px;
+  background: rgba(37, 19, 53, .55);
+}
+#gameScreen .game-top .back-link:hover {
+  color: #fff;
+  background: rgba(232,63,145,.28);
+}
+#gameScreen .game-room-pill,
+#gameScreen .round-pill {
+  color: #f9edff;
+  background: rgba(34, 17, 50, .62);
+  border: 1px solid rgba(255,255,255,.2);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+#gameScreen .game-stage {
+  max-width: 920px;
+  margin: 25px auto 65px;
+  padding: 34px clamp(16px, 4vw, 42px) 38px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 34px;
+  background: linear-gradient(155deg, rgba(255,255,255,.11), rgba(255,255,255,.035));
+  box-shadow: 0 30px 90px rgba(5,1,15,.2), inset 0 1px 0 rgba(255,255,255,.16);
+  backdrop-filter: blur(18px);
+}
+
+#gameScreen .game-heading .panel-kicker,
+#gameScreen .game-heading .eyebrow {
+  color: #ffd0e8;
+  font-size: 11px;
+  font-weight: 1000;
+  letter-spacing: .22em;
+}
+#gameScreen .game-heading h2 {
+  margin: 12px 0 8px;
+  color: #fff;
+  font-size: clamp(38px, 6vw, 62px);
+  line-height: 1.05;
+  letter-spacing: -.035em;
+  text-shadow: 0 5px 25px rgba(0,0,0,.25);
+}
+#gameScreen .game-heading h2 em {
+  color: #ff9dce;
+  text-shadow: 0 0 28px rgba(255,110,180,.35);
+}
+#gameScreen .game-heading p,
+#gameScreen #gameInstruction {
+  color: #f1e5fa;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.65;
+}
+
+#gameScreen .game-content {
+  isolation: isolate;
+  overflow: hidden;
+  margin: 28px auto 18px;
+  padding: clamp(22px, 4vw, 42px);
+  min-height: 320px;
+  border: 1px solid rgba(255,255,255,.75);
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 95% 0%, rgba(255,222,238,.9), transparent 30%),
+    linear-gradient(145deg, #fffdf9 0%, #fff7fc 52%, #f4efff 100%);
+  box-shadow: 0 24px 55px rgba(12,3,25,.25), inset 0 2px 0 #fff;
+  color: var(--arcade-ink);
+}
+#gameScreen .game-content:before {
+  z-index: -1;
+  height: 7px;
+  opacity: 1;
+  background: linear-gradient(90deg, #ff77b8, #9a72ed 38%, #64c9d2 72%, #ffc56d);
+}
+#gameScreen .clue-label {
+  color: #7541a4;
+  background: #f0e6ff;
+  border: 1px solid #e2d3f8;
+  padding: 9px 15px;
+  font-size: 11px;
+  font-weight: 1000;
+  letter-spacing: .14em;
+}
+#gameScreen .clue-text {
+  max-width: 680px;
+  margin: 19px auto 25px;
+  color: #2c1b3b;
+  font: 700 clamp(21px, 3.4vw, 30px)/1.35 var(--display);
+  text-wrap: balance;
+}
+
+/* Word game: every guessed character is unmistakably visible. */
+#gameScreen .word-slots {
+  gap: 9px;
+  margin: 25px auto 12px;
+}
+#gameScreen .word-slot {
+  width: clamp(36px, 5.2vw, 52px);
+  min-width: clamp(36px, 5.2vw, 52px);
+  height: clamp(48px, 6vw, 62px);
+  border: 2px solid #e2d4ed;
+  border-bottom: 5px solid #e94d9b;
+  border-radius: 13px 13px 8px 8px;
+  background: linear-gradient(180deg, #fff, #f8f0ff);
+  color: #29143d !important;
+  font: 800 clamp(23px, 3vw, 31px)/1 var(--display);
+  text-shadow: none;
+  box-shadow: 0 5px 12px rgba(67,35,89,.08), inset 0 1px 0 #fff;
+}
+#gameScreen .keyboard {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 700px;
+  margin: 28px auto 18px;
+}
+#gameScreen .key {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  border: 1px solid #d8c8e9;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fff, #eee5fa);
+  color: #30203e !important;
+  font: 900 16px/1 var(--display);
+  text-shadow: none;
+  box-shadow: 0 4px 0 #c9b5df, 0 7px 13px rgba(48,27,69,.08);
+  transition: transform .16s ease, background .16s ease, box-shadow .16s ease;
+}
+#gameScreen .key:hover:not(:disabled) {
+  transform: translateY(-3px);
+  color: #fff !important;
+  border-color: #8052cb;
+  background: linear-gradient(145deg, #9867df, #7045c5);
+  box-shadow: 0 6px 0 #50318f, 0 10px 18px rgba(112,69,197,.2);
+}
+#gameScreen .key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #c9b5df;
+}
+#gameScreen .key:disabled {
+  opacity: .38;
+  color: #766783 !important;
+  background: #e8e0ee;
+  box-shadow: none;
+}
+#gameScreen .word-answer-row {
+  max-width: 690px;
+  margin: 22px auto 8px;
+  gap: 12px;
+}
+#gameScreen .answer-input,
+#gameScreen .rush-input {
+  min-height: 58px;
+  width: min(520px, 100%);
+  padding: 0 19px;
+  border: 2px solid #ded1e9;
+  border-radius: 16px;
+  outline: none;
+  background: #fff !important;
+  color: #241532 !important;
+  caret-color: #d83e91;
+  font: 750 16px/1.3 var(--font);
+  text-align: center;
+  box-shadow: 0 7px 18px rgba(49,26,68,.07), inset 0 1px 0 #fff;
+}
+#gameScreen .answer-input::placeholder,
+#gameScreen .rush-input::placeholder {
+  color: #897a96 !important;
+  opacity: 1;
+  font-weight: 650;
+}
+#gameScreen .answer-input:focus,
+#gameScreen .rush-input:focus {
+  border-color: #a06bdd;
+  box-shadow: 0 0 0 4px rgba(160,107,221,.17), 0 8px 20px rgba(49,26,68,.08);
+}
+#gameScreen .word-answer-row .btn {
+  min-height: 58px;
+}
+
+/* Emoji and mystery: large, uncluttered puzzle canvases. */
+#gameScreen .emoji-puzzle,
+#gameScreen .mystery-visual {
+  width: min(620px, 100%);
+  min-height: 170px;
+  margin: 25px auto;
+  padding: 25px;
+  border: 2px solid rgba(255,255,255,.95);
+  border-radius: 26px;
+  background: linear-gradient(145deg, #fff0f7, #f0eaff 58%, #e8faff);
+  color: #29183b;
+  box-shadow: 0 15px 32px rgba(69,43,93,.13), inset 0 2px 0 #fff;
+  line-height: 1.35;
+  text-shadow: none;
+}
+#gameScreen .emoji-puzzle {
+  display: grid;
+  place-items: center;
+  font-size: clamp(50px, 9vw, 84px);
+  letter-spacing: .08em;
+}
+#gameScreen .mystery-visual {
+  width: 190px;
+  height: 190px;
+  min-height: 190px;
+  padding: 15px;
+  font-size: clamp(76px, 12vw, 104px);
+  background: linear-gradient(145deg, #ffe1f0, #e9ddff 58%, #d8f5f2);
+  border-radius: 32px;
+}
+#gameScreen .game-content-emoji .answer-input,
+#gameScreen .game-content-mystery .answer-input {
+  display: block;
+  margin: 0 auto;
+}
+
+/* Five-second Rush: bold prompt, unmistakable timer and input. */
+#gameScreen .rush-timer {
+  width: 154px;
+  height: 154px;
+  margin: 12px auto 22px;
+  border: 8px solid #fff;
+  background: radial-gradient(circle at 35% 25%, #fff, #ffe4f0 55%, #f6c9e4);
+  color: #a52c70 !important;
+  font: 800 48px/1 var(--display);
+  letter-spacing: -.04em;
+  text-shadow: none;
+  box-shadow: 0 0 0 7px #f4dff2, 0 14px 30px rgba(74,35,87,.15), inset 0 3px 9px #fff;
+}
+#gameScreen .rush-prompt {
+  max-width: 680px;
+  margin: 18px auto;
+  color: #2b193b !important;
+  font: 800 clamp(25px, 4vw, 38px)/1.2 var(--display);
+  text-wrap: balance;
+}
+#gameScreen .game-content-rush > .muted {
+  color: #685775;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+/* Feedback, hints, actions and round progression. */
+#gameScreen .hint-box {
+  max-width: 620px;
+  margin: 18px auto 0;
+  padding: 15px 18px;
+  border: 1px solid #f2d58c;
+  border-radius: 15px;
+  background: #fff6d9;
+  color: #65451c;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+#gameScreen .feedback {
+  margin: 16px 0 0;
+  color: #5f506d;
+  font-size: 14px;
+  font-weight: 850;
+  line-height: 1.5;
+}
+#gameScreen .feedback.good { color: #14754f; }
+#gameScreen .feedback.bad { color: #b52e59; }
+#gameScreen .game-actions {
+  gap: 12px;
+  margin: 20px auto 0;
+}
+#gameScreen .game-actions .btn,
+#gameScreen .game-nav-actions .btn,
+#gameScreen .word-answer-row .btn {
+  min-height: 54px;
+  padding: 0 25px;
+  border-radius: 15px;
+  font-size: 14px;
+  font-weight: 950;
+}
+#gameScreen .game-actions .btn-primary,
+#gameScreen .game-nav-actions .btn-primary,
+#gameScreen .word-answer-row .btn-primary {
+  color: #fff;
+  background: linear-gradient(135deg, #f05b9f, #a15bdb);
+  border: 1px solid rgba(255,255,255,.4);
+  box-shadow: 0 5px 0 #743a9c, 0 12px 24px rgba(190,67,153,.22);
+}
+#gameScreen .game-actions .btn-primary:hover,
+#gameScreen .game-nav-actions .btn-primary:hover,
+#gameScreen .word-answer-row .btn-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+#gameScreen .game-actions .btn-ghost,
+#gameScreen .game-nav-actions .btn-ghost {
+  color: #503565;
+  background: #fff;
+  border: 1px solid #e3d7ec;
+  box-shadow: 0 4px 0 #d8cbe2, 0 8px 18px rgba(49,26,68,.06);
+}
+#gameScreen button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(.25);
+}
+#gameScreen button:focus-visible,
+#gameScreen input:focus-visible {
+  outline: 3px solid #ffb5da;
+  outline-offset: 3px;
+}
+#gameScreen .round-progress {
+  color: #fff;
+  background: rgba(255,255,255,.13);
+  border: 1px solid rgba(255,255,255,.22);
+  font-size: 12px;
+}
+#gameScreen .round-winner-panel {
+  border: 1px solid #f5c0df;
+  background: linear-gradient(145deg, #fff8fc, #f4edff);
+  box-shadow: 0 16px 38px rgba(82,39,99,.15);
+}
+#gameScreen .round-winner-panel h3 { color: #2d193d; }
+#gameScreen .round-winner-panel p { color: #655574; font-weight: 700; }
+#gameScreen .winner-eyebrow { color: #a32d78; }
+#gameScreen .auto-next-note,
+#gameScreen .round-waiting {
+  color: #fff;
+  background: rgba(255,255,255,.12);
+  border-color: rgba(255,255,255,.2);
+}
+#gameScreen .auto-next-note small { color: #f0e3f6; }
+
+/* Tablet and mobile: comfortable tap targets, no clipped letters. */
+@media (max-width: 700px) {
+  #gameScreen .game-stage {
+    width: calc(100% - 20px);
+    margin: 18px auto 40px;
+    padding: 24px 12px 26px;
+    border-radius: 25px;
+  }
+  #gameScreen .game-content {
+    padding: 27px 14px;
+    border-radius: 22px;
+    min-height: 290px;
+  }
+  #gameScreen .keyboard {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: 23px;
+  }
+  #gameScreen .key {
+    height: 45px;
+    min-height: 45px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+  #gameScreen .word-slots { gap: 6px; }
+  #gameScreen .word-slot {
+    width: clamp(29px, 8vw, 43px);
+    min-width: clamp(29px, 8vw, 43px);
+    height: 47px;
+    font-size: 22px;
+  }
+  #gameScreen .word-answer-row {
+    flex-direction: column;
+    width: 100%;
+  }
+  #gameScreen .word-answer-row .answer-input,
+  #gameScreen .word-answer-row .btn,
+  #gameScreen .game-actions .btn {
+    width: 100%;
+  }
+  #gameScreen .game-actions { flex-direction: column; }
+  #gameScreen .emoji-puzzle { min-height: 140px; padding: 18px 10px; }
+  #gameScreen .mystery-visual { width: 160px; height: 160px; min-height: 160px; }
+  #gameScreen .rush-timer { width: 132px; height: 132px; font-size: 42px; }
+  #gameScreen .game-nav-actions { padding: 0 8px; }
+  #gameScreen .game-nav-actions .btn { width: 100%; }
+}
+@media (max-width: 380px) {
+  #gameScreen .key { height: 40px; min-height: 40px; font-size: 13px; }
+  #gameScreen .word-slot { width: 27px; min-width: 27px; }
+  #gameScreen .clue-text { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gameScreen .game-content-emoji .emoji-puzzle,
+  #gameScreen .game-content-mystery .mystery-visual,
+  #gameScreen .rush-timer { animation: none !important; }
+}
