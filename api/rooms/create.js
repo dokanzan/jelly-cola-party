@@ -17,7 +17,10 @@ module.exports = async (req, res) => {
 
     const hostToken = crypto.randomBytes(32).toString("hex");
     const playerToken = crypto.randomBytes(32).toString("hex");
-    const code = crypto.randomBytes(4).toString("hex").toUpperCase().slice(0, 6);
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const code = Array.from({ length: 6 }, () =>
+      alphabet[crypto.randomInt(0, alphabet.length)]
+    ).join("");
 
     const { data: room, error: roomError } = await db
       .from("rooms")
