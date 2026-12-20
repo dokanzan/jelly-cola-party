@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#24100f">
+  <meta name="description" content="Jelly Cola Party — the party game show that brings everyone together.">
+  <title>Jelly Cola Party — Let the good times roll</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="grain"></div>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Jelly Cola Party home">
+      <span class="brand-mark"><span>J</span><i></i></span>
+      <span class="brand-name">JELLY COLA <b>PARTY</b></span>
+    </a>
+    <div class="topbar-right"><span class="live-dot"></span><span class="topbar-note">THE PARTY STARTS HERE</span><button class="sound-toggle" id="soundToggle" aria-label="Toggle sound">♫</button></div>
+  </header>
+
+  <main id="app">
+    <section class="screen active" id="homeScreen">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-star">✦</span> YOUR LIVING ROOM. OUR GAME SHOW.</div>
+          <h1>Good friends.<br><em>Big energy.</em><br>One epic party.</h1>
+          <p class="hero-sub">Four ridiculously fun mini-games. One room full of your favorite people. Let the good times roll.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-large" id="createRoomBtn">Create a party <span>↗</span></button>
+            <button class="btn btn-ghost btn-large" id="joinOpenBtn">Join a party <span>→</span></button>
+          </div>
+          <div class="hero-foot"><span class="avatar-stack"><i>😎</i><i>🤩</i><i>🥳</i><i>😜</i></span><span>Made for the people you love being loud with.</span></div>
+        </div>
+        <div class="hero-art" aria-label="Glossy jelly cola party illustration">
+          <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+          <div class="spark spark-a">✦</div><div class="spark spark-b">✧</div><div class="spark spark-c">✦</div>
+          <div class="jelly jelly-main"><div class="jelly-shine"></div><div class="jelly-face">:D</div></div>
+          <div class="jelly jelly-small jelly-pink"><div class="jelly-shine"></div><span>!</span></div>
+          <div class="cola-can"><div class="can-top"></div><div class="can-logo">JELLY<br><b>COLA</b><small>PARTY POP</small></div><div class="can-wave"></div></div>
+          <div class="floating-chip chip-one">LET'S PLAY!</div><div class="floating-chip chip-two">✹ GOOD VIBES ✹</div>
+          <div class="art-shadow"></div>
+        </div>
+      </div>
+      <div class="game-strip">
+        <div class="strip-heading"><span>THE LINEUP</span><span>04 MINI-GAMES · INFINITE MEMORIES</span></div>
+        <div class="game-preview-grid">
+          <article class="preview-card preview-word"><div class="preview-icon">🔤</div><div><b>Crack the Word</b><small>Think fast. Guess smart.</small></div><span>01</span></article>
+          <article class="preview-card preview-emoji"><div class="preview-icon">🤯</div><div><b>Decode the Emoji</b><small>Emoji meets brainpower.</small></div><span>02</span></article>
+          <article class="preview-card preview-mystery"><div class="preview-icon">🕵️</div><div><b>What's That?!</b><small>Uncover the mystery.</small></div><span>03</span></article>
+          <article class="preview-card preview-rush"><div class="preview-icon">⚡</div><div><b>5-Second Rush</b><small>Say it before time's up.</small></div><span>04</span></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="joinScreen">
+      <div class="center-panel">
+        <button class="back-link" data-go="homeScreen">← Back</button>
+        <div class="panel-kicker">YOU'RE INVITED</div><h2>Find your <em>party.</em></h2>
+        <p class="muted">Enter the six-character code on the host's screen.</p>
+        <form id="joinForm" class="party-form">
+          <label for="joinName">YOUR NAME</label><input id="joinName" maxlength="18" autocomplete="nickname" placeholder="What should we call you?" required>
+          <label for="joinCode">PARTY CODE</label><input id="joinCode" class="code-input" maxlength="6" autocomplete="off" placeholder="ABC123" required>
+          <button class="btn btn-primary btn-large full" type="submit">Join the party <span>↗</span></button>
+        </form>
+        <p class="form-error" id="joinError"></p>
+      </div>
+    </section>
+
+    <section class="screen" id="lobbyScreen">
+      <div class="lobby-layout">
+        <div class="lobby-main">
+          <div class="panel-kicker">THE ROOM IS OPEN</div><h2>It's a <em>party.</em></h2>
+          <p class="muted">Get everyone in. The host will kick things off when you're ready.</p>
+          <div class="room-code-card"><div><small>YOUR PARTY CODE</small><strong id="roomCodeDisplay">------</strong></div><button class="copy-btn" id="copyCodeBtn">Copy code</button></div>
+          <div class="qr-wrap"><div id="qrCode" class="qr-placeholder">QR</div><div><b>Scan to join</b><small>Point your phone camera at the code to jump straight into this party.</small></div></div>
+          <div class="players-section"><div class="section-line"><b>WHO'S HERE?</b><span id="playerCount">0 PLAYERS</span></div><div id="playerList" class="player-list"></div></div>
+          <div id="hostControls" class="host-controls"><div class="section-line"><b>HOST CONTROLS</b><span>YOU'RE IN CHARGE</span></div><div class="game-select-grid">
+            <button class="game-select selected" data-game="word"><span>🔤</span><b>Crack the Word</b><small>Guess the hidden word</small></button>
+            <button class="game-select" data-game="emoji"><span>🤯</span><b>Decode the Emoji</b><small>Read between the icons</small></button>
+            <button class="game-select" data-game="mystery"><span>🕵️</span><b>What's That?!</b><small>Solve the mystery</small></button>
+            <button class="game-select" data-game="rush"><span>⚡</span><b>5-Second Rush</b><small>Beat the clock</small></button>
+          </div><button class="btn btn-primary btn-large full" id="startGameBtn">Start the games <span>↗</span></button></div>
+          <div id="guestWaiting" class="waiting-note hidden">✦ You're in! Keep this screen open — the host is getting things ready.</div>
+        </div>
+        <aside class="lobby-side"><div class="side-sticker">✹</div><div class="side-title">MORE<br>PEOPLE.<br><em>MORE FUN.</em></div><p>Every phone is a controller. Every friend is a wildcard.</p><div class="side-doodle">☺ ✦ ♡</div></aside>
+      </div>
+    </section>
+
+    <section class="screen" id="gameScreen">
+      <div class="game-top"><button class="back-link" id="gameBackBtn">← Game select</button><div class="game-room-pill">ROOM <b id="gameRoomCode">------</b></div><div class="round-pill" id="roundLabel">ROUND 01</div></div>
+      <div class="game-stage">
+        <div class="game-heading"><div class="panel-kicker" id="gameKicker">MINI GAME 01</div><h2 id="gameTitle">Crack the <em>Word.</em></h2><p class="muted" id="gameInstruction">A clue, a mystery word, and your brilliant brain.</p></div>
+        <div id="gameContent" class="game-content"></div>
+        <div class="game-actions" id="gameActions"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="resultsScreen">
+      <div class="results-wrap"><div class="trophy">🏆</div><div class="panel-kicker">THAT'S A WRAP</div><h2>What a <em>party.</em></h2><p class="muted">Big cheers for everyone who played.</p><div id="leaderboard" class="leaderboard"></div><div id="resultsHostActions" class="results-actions"></div></div>
+    </section>
+  </main>
+  <div class="toast" id="toast"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

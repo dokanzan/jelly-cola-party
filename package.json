@@ -1,0 +1,13 @@
+{
+  "name": "jelly-cola-party",
+  "version": "2.0.0",
+  "private": true,
+  "description": "A playful multiplayer party-game platform",
+  "scripts": {},
+  "devDependencies": {
+    "vercel": "^69.5.1"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1"
+  }
+}
