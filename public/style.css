@@ -2211,3 +2211,28 @@ body {
 .round-waiting { width:100%; padding:15px 18px; text-align:center; border:1px solid #ffffff28; border-radius:15px; background:#ffffff0d; color:#f5dced; font-weight:800; }
 #gameContent input:disabled { opacity:.55; }
 @keyframes winnerPop { from { opacity:0; transform:translateY(12px) scale(.96); } to { opacity:1; transform:translateY(0) scale(1); } }
+
+
+/* ---------- IN-GAME ARCADE POLISH ---------- */
+.game-content { position:relative; overflow:hidden; isolation:isolate; padding:clamp(22px,4vw,42px); background:radial-gradient(ellipse at 50% -10%,#ff9bc52b,transparent 42%),radial-gradient(circle at 100% 100%,#9c72ff20,transparent 38%),linear-gradient(145deg,#542b68f5,#28123efc); border:1px solid #ffd6e74a; }
+.game-content::before,.game-content::after { content:""; position:absolute; z-index:-1; width:125px; height:125px; border-radius:50%; pointer-events:none; opacity:.16; filter:blur(2px); }
+.game-content::before { top:-65px; right:-35px; background:radial-gradient(circle at 35% 30%,#fff,#ff77b8 48%,#a52a9a); box-shadow:0 0 55px #ff77b8; }
+.game-content::after { bottom:-80px; left:-45px; background:radial-gradient(circle at 35% 30%,#fff,#a98aff 48%,#5734ad); box-shadow:0 0 55px #a98aff; }
+.game-content > * { position:relative; z-index:1; }
+.game-heading { gap:12px; }
+.game-heading h2 { letter-spacing:-.045em; }
+.clue-label { margin-bottom:13px; font-size:12px; font-weight:1000; letter-spacing:.2em; text-transform:uppercase; }
+.clue-text { max-width:650px; margin:0 auto 22px; color:#fff5fb; font-size:clamp(19px,2.8vw,27px); font-weight:800; line-height:1.4; text-wrap:balance; }
+.emoji-puzzle { display:flex; justify-content:center; align-items:center; gap:clamp(12px,3vw,25px); min-height:130px; margin:16px auto 24px; padding:22px; border:1px solid #ffffff3d; border-radius:24px; background:linear-gradient(145deg,#ffffff16,#ffffff08); box-shadow:inset 0 2px 0 #ffffff22,0 14px 30px #08041135; font-size:clamp(48px,8vw,76px); line-height:1.25; letter-spacing:.08em; }
+.mystery-visual { display:grid; place-items:center; min-height:170px; margin:18px auto 22px; border-radius:28px; background:radial-gradient(circle at 35% 25%,#ffffff45,transparent 25%),linear-gradient(145deg,#ffbd8c,#dc6c9e 48%,#7850c7); font-size:clamp(76px,12vw,112px); }
+.answer-input { display:block; width:min(100%,520px); min-height:58px; margin:18px auto; padding:0 20px; font-size:18px; font-weight:700; text-align:center; }
+.word-slots { display:flex; justify-content:center; flex-wrap:wrap; gap:9px; margin:25px auto; }
+.word-slot { display:grid; place-items:center; min-width:36px; min-height:48px; padding:0 5px; border-bottom:4px solid #ff9ac2; border-radius:7px 7px 0 0; background:#ffffff0c; color:#fff8ff; font-size:clamp(22px,3vw,30px); font-weight:1000; }
+.keyboard { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:8px; width:min(100%,560px); margin:22px auto; }
+.key { min-height:44px; font-size:15px; font-weight:1000; }
+.rush-timer { margin:8px auto 15px; font:1000 clamp(58px,10vw,86px)/1 "Space Grotesk",sans-serif; font-variant-numeric:tabular-nums; }
+.rush-prompt { max-width:600px; margin:0 auto 15px; color:#fff7ff; font:900 clamp(23px,4vw,36px)/1.15 "Space Grotesk",sans-serif; text-wrap:balance; }
+.game-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:12px; margin:20px auto 0; }
+.game-actions .btn { min-width:150px; min-height:50px; }
+.feedback { min-height:25px; margin:14px auto 0; font-weight:800; }
+@media(max-width:540px) { .keyboard { grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; } .key { min-height:42px; } .emoji-puzzle { min-height:105px; } .game-actions .btn { width:100%; } }
