@@ -1,4 +1,4 @@
-﻿const { getSupabase } = require("../../_lib/supabase");
+const { getSupabase } = require("../../_lib/supabase");
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
@@ -44,10 +44,15 @@ module.exports = async (req, res) => {
         return res.status(400).json({ error: "Invalid game state." });
       }
 
+      // Store an absent winner key until someone wins. The score endpoint uses
+      // IS NULL as its compare-and-set guard; JSON null is not SQL NULL.
+      const cleanGameState = { ...game_state };
+      if (cleanGameState.winner == null) delete cleanGameState.winner;
+
       updates = {
         status: "playing",
         game: game_id,
-        game_state
+        game_state: cleanGameState
       };
 
     } else if (command === "select") {
