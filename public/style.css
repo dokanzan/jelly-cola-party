@@ -2536,3 +2536,28 @@ body {
 .game-content-rush { border-top: 5px solid #f2a64e; }
 .game-content-rush .rush-timer { border-color: #ffe1b7; background: radial-gradient(circle,#fff 40%,#fff5e8); color: #d77b28; }
 .game-content-rush .rush-prompt { color: #a85f25; }
+
+
+/* Word answer entry: a clear, responsive alternative to letter-by-letter guessing. */
+.word-answer-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px auto 8px;
+}
+.word-answer-row .answer-input { flex: 1 1 240px; width: min(420px, 100%); }
+.word-answer-row .btn { min-height: 54px; }
+.word-answer-row .btn-primary {
+  border: 0;
+  border-radius: 15px;
+  padding: 0 22px;
+  background: linear-gradient(135deg, #ed5ca8, #a46ce0);
+  color: #fff;
+  font-weight: 800;
+}
+@media (max-width: 640px) {
+  .word-answer-row { flex-direction: column; }
+  .word-answer-row .answer-input, .word-answer-row .btn { width: 100%; }
+}
