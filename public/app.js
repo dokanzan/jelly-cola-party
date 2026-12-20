@@ -204,8 +204,10 @@ function renderGame() {
   if (id === "word") {
     const answer = question.answer;
     const slots = [...answer].map(ch => `<div class="word-slot">${ch === " " ? " " : (state.game.guessed.includes(ch) || state.game.solved ? ch : "")}</div>`).join("");
-    content.innerHTML = `<div class="clue-label">YOUR CLUE</div><div class="clue-text">${escapeHtml(question.clue)}</div><div class="word-slots">${slots}</div><div class="keyboard">${"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(ch => `<button class="key" data-letter="${ch}" ${state.game.guessed.includes(ch) || state.game.solved ? "disabled":""}>${ch}</button>`).join("")}</div><div class="feedback" id="gameFeedback">${state.game.solved ? "Nailed it! 🎉" : `${state.game.guessed.length} letters tried`}</div>`;
+    content.innerHTML = `<div class="clue-label">YOUR CLUE</div><div class="clue-text">${escapeHtml(question.clue)}</div><div class="word-slots">${slots}</div><div class="keyboard">${"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(ch => `<button class="key" data-letter="${ch}" ${state.game.guessed.includes(ch) || state.game.solved ? "disabled":""}>${ch}</button>`).join("")}</div><div class="word-answer-row"><input class="answer-input" id="answerInput" placeholder="Or type the whole answer..." autocomplete="off"><button class="btn btn-primary" id="answerBtn">Submit ↗</button></div><div class="feedback" id="gameFeedback">${state.game.solved ? "Nailed it! 🎉" : `${state.game.guessed.length} letters tried`}</div>`;
     content.querySelectorAll("[data-letter]").forEach(b => b.addEventListener("click", () => guessLetter(b.dataset.letter)));
+    $("answerBtn").onclick = checkTextAnswer;
+    $("answerInput").addEventListener("keydown", e => { if (e.key === "Enter") checkTextAnswer(); });
     actions.innerHTML = `<button class="btn btn-ghost" id="hintBtn">💡 Show a hint</button>`;
     $("hintBtn").onclick = () => { state.game.hintShown = true; toast(question.hint); };
   } else if (id === "emoji") {
@@ -227,37 +229,56 @@ function renderGame() {
 function guessLetter(letter) {
   if (state.game.guessed.includes(letter) || state.game.solved) return;
   state.game.guessed.push(letter);
-  if ([...state.game.question.answer].every(ch => ch === " " || state.game.guessed.includes(ch))) submitWin();
+  if ([...state.game.question.answer].every(ch => ch === " " || state.game.guessed.includes(ch))) submitWin(state.game.question.answer);
   else renderGame();
 }
 async function checkTextAnswer() {
   const value = $("answerInput")?.value.trim().toLowerCase() || "";
   const answer = state.game.question.answer.toLowerCase();
   if (!value) return;
-  if (value.replace(/[^a-z0-9]/g,"") === answer.replace(/[^a-z0-9]/g,"")) await submitWin();
+  if (value.replace(/[^a-z0-9]/g,"") === answer.replace(/[^a-z0-9]/g,"")) await submitWin(value);
   else { const fb = $("gameFeedback"); fb.textContent = "Not quite — give it another shot!"; fb.className = "feedback bad"; }
 }
-async function submitWin() {
+async function submitWin(answer) {
   if (!state.game || state.game.solved || state.game.submitting) return;
   state.game.submitting = true;
+  const feedback = $("gameFeedback");
+  if (feedback) { feedback.textContent = "Submitting your answer…"; feedback.className = "feedback"; }
+  document.querySelectorAll("#gameActions button, #gameContent #answerBtn, #gameContent .key").forEach(el => { el.disabled = true; });
   try {
-    await api(`/rooms/${state.room.code}/score`, {
+    const result = await api(`/rooms/${state.room.code}/score`, {
       method:"POST",
-      body:{ player_id:state.playerId, player_token:state.playerToken, points:100, answer:state.game.id === "rush" ? (state.game.validAnswers || []) : state.game.question.answer }
+      body:{ player_id:state.playerId, player_token:state.playerToken, points:100, answer:state.game.id === "rush" ? (answer || state.game.validAnswers || []) : String(answer ?? "") }
     });
-    const snap = await api(`/rooms/${state.room.code}`);
-    applySnapshot(snap);
-    if (snap.room.game_state?.winner) {
+    if (result.room) applySnapshot(result);
+    const snap = result.room ? result : await api(`/rooms/${state.room.code}`);
+    if (snap.room?.game_state?.winner) {
       state.game.winner = snap.room.game_state.winner;
       state.game.solved = true;
       renderWinnerState();
+      toast(state.game.winner.player_id === state.playerId ? "You got it first! +100 points 🎉" : "Another player got there first.");
+    } else {
+      state.game.submitting = false;
+      if (feedback) { feedback.textContent = "Answer received, but the round has no winner yet. Try again."; feedback.className = "feedback bad"; }
+      toast("The answer was not accepted. Please try again.");
     }
-    toast(state.game.winner?.player_id === state.playerId ? "You got it first! +100 points 🎉" : "Round claimed by another player.");
   } catch (e) {
     state.game.submitting = false;
-    if (e.message.includes("already") || e.message.includes("claimed") || e.message.includes("won")) {
-      try { applySnapshot(await api(`/rooms/${state.room.code}`)); } catch {}
-    } else toast(e.message || "Could not save your score. Try again.");
+    let message = e.message || "Could not submit your answer. Please try again.";
+    if (/already|claimed|won/i.test(message)) {
+      try {
+        const snap = await api(`/rooms/${state.room.code}`);
+        applySnapshot(snap);
+        if (snap.room?.game_state?.winner) {
+          if (feedback) { feedback.textContent = "This round has already been won."; feedback.className = "feedback bad"; }
+          return;
+        }
+      } catch {}
+      message = "This round is no longer accepting answers. Please wait for the host.";
+    }
+    document.querySelectorAll("#gameActions button, #gameContent #answerBtn, #gameContent .key").forEach(el => { el.disabled = false; });
+    if (feedback) { feedback.textContent = message; feedback.className = "feedback bad"; }
+    toast(message);
   }
 }
 function renderWinnerState() {
@@ -287,6 +308,7 @@ function renderWinnerState() {
 }
 function stopGameTimer() { if (state.timer) clearInterval(state.timer); state.timer = null; }
 function startRush() {
+  state.game.rushFinished = false;
   state.timeLeft = 5; $("rushStartBtn").disabled = true; $("rushSubmitBtn").disabled = false; $("rushInput").focus();
   state.timer = setInterval(() => {
     state.timeLeft -= .1; $("rushTimer").textContent = Math.max(0,state.timeLeft).toFixed(1);
@@ -301,8 +323,7 @@ const rushAnswerSets = {
   "Name 3 things that fly": ["bird","plane","airplane","helicopter","butterfly","bee","mosquito","eagle","kite","drone","bat","parrot"]
 };
 async function finishRush() {
-  if (!state.game || state.game.rushFinished) return;
-  state.game.rushFinished = true;
+  if (!state.game || state.game.rushFinished || state.game.submitting) return;
   stopGameTimer();
   $("rushSubmitBtn").disabled = true;
   const answers = ($("rushInput")?.value || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -310,12 +331,15 @@ async function finishRush() {
   const valid = [...new Set(answers)].filter(answer => accepted.includes(answer));
   if (valid.length >= 3) {
     state.game.validAnswers = valid;
+    state.game.rushFinished = true;
     $("gameFeedback").textContent = `Great job — ${valid.length} valid answers!`;
     $("gameFeedback").className = "feedback good";
-    await submitWin();
+    await submitWin(valid);
   } else {
-    $("gameFeedback").textContent = `Time! You got ${valid.length}/3 valid answers. Try again next round.`;
+    $("gameFeedback").textContent = `You got ${valid.length}/3 accepted answers. Edit your list and try the countdown again.`;
     $("gameFeedback").className = "feedback bad";
+    $("rushStartBtn").disabled = false;
+    $("rushSubmitBtn").disabled = true;
   }
 }
 async function backToSelect() {
