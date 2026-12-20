@@ -2163,3 +2163,38 @@ input:focus-visible {
 .btn:disabled, .key:disabled { cursor:not-allowed; opacity:.48; filter:saturate(.55); transform:none; }
 .game-actions { align-items:center; }
 @media (max-width:540px) { .game-nav-actions { width:100%; } .game-nav-actions .btn { width:100%; } }
+
+
+/* ---------- JELLY SHOP VISUAL FINISH ---------- */
+:root {
+  --bg: #1a0927; --bg2: #2b103b; --panel: rgba(58,24,75,.84); --panel2: rgba(75,31,91,.88);
+  --ink: #fff8ef; --muted: #d9bdd8; --pink: #ff6fae; --pink-light: #ffc0d9;
+  --purple: #b58aff; --violet: #7952d9; --blue: #78dcf5; --orange: #ffad74;
+  --yellow: #ffe27a; --green: #8cf0bd;
+}
+body {
+ background: radial-gradient(ellipse at 12% 15%,#a94b8a3b,transparent 38%),radial-gradient(ellipse at 88% 24%,#7355d53d,transparent 34%),radial-gradient(ellipse at 52% 100%,#ff8e5b20,transparent 42%),linear-gradient(145deg,#1a0927,#29103a 52%,#170822);
+}
+.topbar { background:#1a0927c9; border-bottom-color:#ffc4df24; }
+.brand-mark { background:linear-gradient(145deg,#ffc0d9,#ff6fae 55%,#c52c83); }
+.brand-name b { color:#ff91bd; }
+.hero h1 em,.center-panel h2 em,.lobby-main h2 em,.game-heading h2 em,.results-wrap h2 em { color:#ff8fba; text-shadow:0 0 30px #ff63b566; }
+.btn-primary { background:linear-gradient(145deg,#ffc0d9,#ff79ad 43%,#df438e); border-color:#ffd6e7; color:#4b173c; box-shadow:inset 0 4px 8px #ffffffa0,inset 0 -7px 12px #9f1e6740,0 7px 0 #92245f,0 13px 24px #ff4b9c35; }
+.hero-art .cola-can { display:none; }
+.hero-art::before { content:"🍭";position:absolute;right:5%;top:5%;z-index:1;font-size:clamp(65px,8vw,105px);transform:rotate(18deg);filter:drop-shadow(0 15px 12px #08041170);animation:candyLollipop 5s ease-in-out infinite; }
+.hero-art::after { content:"🍬";position:absolute;left:5%;bottom:7%;z-index:1;font-size:clamp(55px,7vw,88px);transform:rotate(-20deg);filter:drop-shadow(0 15px 12px #08041170);animation:candyWrapper 5.5s ease-in-out infinite; }
+.jelly-main { background:radial-gradient(circle at 28% 18%,#ffffffa6 0 4%,transparent 16%),linear-gradient(145deg,#ff9ac6,#f04c9e 52%,#a91f72);box-shadow:inset 12px 12px 25px #ffffff65,inset -14px -18px 26px #67124f70,0 24px 48px #09041270,0 0 45px #ff6fae36; }
+.jelly-pink { background:radial-gradient(circle at 30% 18%,#ffffffb0 0 5%,transparent 18%),linear-gradient(145deg,#ffd0e4,#ff83b9 52%,#c63d86); }
+.center-panel,.game-content,.leaderboard { background:radial-gradient(circle at 100% 0%,#ff8fb91c,transparent 36%),linear-gradient(145deg,#512b62f2,#29123df5);border-color:#ffd6e72b;box-shadow:inset 0 2px 0 #ffffff26,inset 0 -15px 30px #10051955,0 25px 65px #08041165; }
+.room-code-card { background:radial-gradient(circle at 90% 0%,#ffd2e54a,transparent 45%),linear-gradient(135deg,#d45c9a,#8d4db8 58%,#4c327f); }
+.game-select { background:linear-gradient(145deg,#684276,#3a204f); }
+.game-select:hover,.game-select.selected { border-color:#ff9bc5;background:linear-gradient(145deg,#985184,#61336f);box-shadow:inset 0 2px 8px #ffffff35,0 8px 25px #ff63b52e; }
+.lobby-side { background:radial-gradient(circle at 80% 15%,#ffffff50,transparent 25%),linear-gradient(145deg,#ff9ac2,#c65eb2 52%,#7656c7); }
+.key { background:linear-gradient(145deg,#89649a,#4b2b63);border-color:#ffffff45;box-shadow:inset 0 2px 5px #ffffff35,0 5px 0 #24112e,0 8px 12px #08041140; }
+.key:hover:not(:disabled) { background:linear-gradient(145deg,#e58cb8,#9852bd); }
+.word-slot { border-bottom-color:#ff9ac2; } .clue-label { color:#ffc0d9; } .rush-timer { color:#ffe27a; }
+.toast { background:linear-gradient(145deg,#b44f91,#603276); }
+.preview-word { background:linear-gradient(145deg,#ffb2cb,#db649d 55%,#98417e); }
+.preview-emoji { background:linear-gradient(145deg,#c8a7ff,#8b68db 55%,#5847a7); }
+.preview-mystery { background:linear-gradient(145deg,#ffc48f,#e68a65 55%,#a74d58); }
+.preview-rush { background:linear-gradient(145deg,#a6fff0,#47c9c6 55%,#287fba); }
