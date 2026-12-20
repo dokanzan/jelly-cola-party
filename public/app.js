@@ -359,6 +359,7 @@ function bindEvents() {
   $("gameBackBtn").onclick = backToSelect;
   $("soundToggle").onclick = () => { state.sound = !state.sound; $("soundToggle").style.background = state.sound ? "#f6d4a9" : "#fff8ed"; toast(state.sound ? "Sound toggle is ready for game audio." : "Sound off"); };
 }
+selectedGame();
 bindEvents();
 const params = new URLSearchParams(location.search);
 if (params.get("room")) { $("joinCode").value = params.get("room").toUpperCase(); show("joinScreen"); }
