@@ -3,7 +3,7 @@ const API = "/api";
 const state = {
   room: null, players: [], playerId: null, playerToken: null, hostToken: null,
   isHost: false, selectedGame: "word", poller: null, game: null, round: 1,
-  sound: false, lastRoomUpdated: null, timer: null, timeLeft: 5, rushAnswers: []
+  sound: false, lastRoomUpdated: null, timer: null, timeLeft: 5, rushAnswers: [], returnedToLobby: false
 };
 const games = {
   word: { title: "Crack the Word", kicker: "MINI GAME 01", instruction: "A clue, a mystery word, and your brilliant brain." },
@@ -96,9 +96,13 @@ function applySnapshot(snap) {
   if (!snap?.room) return;
   state.room = snap.room; state.players = snap.players || [];
   renderPlayers();
-  if (state.room.status === "playing" && $("gameScreen").classList.contains("active") === false) {
+  if (state.room.status === "lobby") {
+    state.returnedToLobby = false;
+    if (!$("lobbyScreen").classList.contains("active")) openLobby({ room: state.room, players: state.players });
+  } else if (state.room.status === "playing" && !$("gameScreen").classList.contains("active") && !state.returnedToLobby) {
     loadGameFromRoom();
   } else if (state.room.status === "results" && !$("resultsScreen").classList.contains("active")) {
+    state.returnedToLobby = false;
     renderResults(); show("resultsScreen");
   }
 }
@@ -162,7 +166,8 @@ function loadGameFromRoom() {
   $("gameRoomCode").textContent = state.room.code; $("roundLabel").textContent = `ROUND ${String(state.game.round).padStart(2,"0")}`;
   $("gameKicker").textContent = g.kicker; $("gameTitle").innerHTML = g.title.replace("Word","<em>Word</em>").replace("Emoji","<em>Emoji</em>").replace("That?!","<em>That?!</em>").replace("Rush","<em>Rush</em>");
   $("gameInstruction").textContent = g.instruction;
-  show("gameScreen"); renderGame();
+  state.returnedToLobby = false;
+  show("gameScreen"); renderGame(); renderGameNavigation();
 }
 function renderGame() {
   const { id, question } = state.game;
@@ -173,9 +178,8 @@ function renderGame() {
     const slots = [...answer].map(ch => `<div class="word-slot">${ch === " " ? " " : (state.game.guessed.includes(ch) || state.game.solved ? ch : "")}</div>`).join("");
     content.innerHTML = `<div class="clue-label">YOUR CLUE</div><div class="clue-text">${escapeHtml(question.clue)}</div><div class="word-slots">${slots}</div><div class="keyboard">${"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(ch => `<button class="key" data-letter="${ch}" ${state.game.guessed.includes(ch) || state.game.solved ? "disabled":""}>${ch}</button>`).join("")}</div><div class="feedback" id="gameFeedback">${state.game.solved ? "Nailed it! 🎉" : `${state.game.guessed.length} letters tried`}</div>`;
     content.querySelectorAll("[data-letter]").forEach(b => b.addEventListener("click", () => guessLetter(b.dataset.letter)));
-    actions.innerHTML = `<button class="btn btn-ghost" id="hintBtn">💡 Show a hint</button><button class="btn btn-primary" id="solveBtn">I got it! ↗</button>`;
+    actions.innerHTML = `<button class="btn btn-ghost" id="hintBtn">💡 Show a hint</button>`;
     $("hintBtn").onclick = () => { state.game.hintShown = true; toast(question.hint); };
-    $("solveBtn").onclick = () => submitWin();
   } else if (id === "emoji") {
     content.innerHTML = `<div class="clue-label">WHAT DO THESE EMOJIS MEAN?</div><div class="emoji-puzzle">${question.clue}</div><input class="answer-input" id="answerInput" placeholder="Type your answer..." autocomplete="off"><div class="feedback" id="gameFeedback"></div>`;
     actions.innerHTML = `<button class="btn btn-primary" id="answerBtn">Lock it in ↗</button><button class="btn btn-ghost" id="hintBtn">💡 Hint</button>`;
@@ -206,17 +210,21 @@ async function checkTextAnswer() {
   else { const fb = $("gameFeedback"); fb.textContent = "Not quite — give it another shot!"; fb.className = "feedback bad"; }
 }
 async function submitWin() {
-  if (state.game.solved) return;
-  state.game.solved = true;
+  if (!state.game || state.game.solved || state.game.submitting) return;
+  state.game.submitting = true;
   try {
     await api(`/rooms/${state.room.code}/score`, {
       method:"POST",
       body:{ player_id:state.playerId, player_token:state.playerToken, points:100 }
     });
+    state.game.solved = true;
+    renderGame();
+    renderGameNavigation();
+    toast("Nice one! +100 points");
   } catch (e) {
-    toast(e.message);
+    state.game.submitting = false;
+    toast(e.message || "Could not save your score. Try again.");
   }
-  renderGame(); toast("Nice one! +100 points");
 }
 function stopGameTimer() { if (state.timer) clearInterval(state.timer); state.timer = null; }
 function startRush() {
@@ -234,9 +242,23 @@ async function finishRush() {
 }
 async function backToSelect() {
   stopGameTimer();
-  if (!state.isHost) { toast("The host controls the next game."); return; }
+  if (!state.isHost) {
+    state.returnedToLobby = true;
+    openLobby({ room: state.room, players: state.players });
+    toast("You are back in the lobby. The host will start the next round.");
+    return;
+  }
   try { await hostCommand("select"); state.round++; openLobby({ room:state.room, players:state.players }); }
   catch (e) { toast(e.message); }
+}
+function renderGameNavigation() {
+  const nav = $("gameNavActions");
+  if (!nav) return;
+  nav.innerHTML = state.isHost
+    ? `<button class="btn btn-ghost" id="gameEndPartyBtn">End party &amp; show scores</button>`
+    : `<button class="btn btn-ghost" id="guestLobbyBtn">← Back to lobby</button>`;
+  if (state.isHost) $("gameEndPartyBtn").onclick = endParty;
+  else $("guestLobbyBtn").onclick = backToSelect;
 }
 function renderResults() {
   const sorted = [...state.players].sort((a,b)=>b.score-a.score);
