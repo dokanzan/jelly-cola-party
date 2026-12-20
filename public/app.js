@@ -3,7 +3,7 @@ const API = "/api";
 const state = {
   room: null, players: [], playerId: null, playerToken: null, hostToken: null,
   isHost: false, selectedGame: "word", poller: null, game: null, round: 1,
-  sound: false, lastRoomUpdated: null, timer: null, timeLeft: 5, rushAnswers: [], returnedToLobby: false
+  sound: false, lastRoomUpdated: null, timer: null, timeLeft: 5, rushAnswers: [], returnedToLobby: false, lastStartedAt: null
 };
 const games = {
   word: { title: "Crack the Word", kicker: "MINI GAME 01", instruction: "A clue, a mystery word, and your brilliant brain." },
@@ -99,7 +99,7 @@ function applySnapshot(snap) {
   if (state.room.status === "lobby") {
     state.returnedToLobby = false;
     if (!$("lobbyScreen").classList.contains("active")) openLobby({ room: state.room, players: state.players });
-  } else if (state.room.status === "playing" && !$("gameScreen").classList.contains("active") && !state.returnedToLobby) {
+  } else if (state.room.status === "playing" && !$("gameScreen").classList.contains("active") && (!state.returnedToLobby || state.room.game_state?.started_at !== state.lastStartedAt)) {
     loadGameFromRoom();
   } else if (state.room.status === "results" && !$("resultsScreen").classList.contains("active")) {
     state.returnedToLobby = false;
@@ -162,6 +162,7 @@ async function startGame() {
 function loadGameFromRoom() {
   stopGameTimer();
   const id = state.room.game_id || "word"; const g = games[id]; const gs = state.room.game_state || {};
+  state.lastStartedAt = gs.started_at || null;
   state.game = { id, question:gs.question || newQuestion(id), round:gs.round || state.round, guessed:[], hintShown:false, solved:false };
   $("gameRoomCode").textContent = state.room.code; $("roundLabel").textContent = `ROUND ${String(state.game.round).padStart(2,"0")}`;
   $("gameKicker").textContent = g.kicker; $("gameTitle").innerHTML = g.title.replace("Word","<em>Word</em>").replace("Emoji","<em>Emoji</em>").replace("That?!","<em>That?!</em>").replace("Rush","<em>Rush</em>");
