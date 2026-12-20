@@ -235,11 +235,29 @@ function startRush() {
     if (state.timeLeft <= 0) finishRush();
   },100);
 }
+const rushAnswerSets = {
+  "Name 3 fruits": ["apple","banana","orange","mango","grape","grapes","strawberry","watermelon","pineapple","peach","pear","kiwi","lemon","cherry","papaya","guava"],
+  "Name 3 kitchen items": ["spoon","fork","knife","plate","bowl","cup","pan","pot","oven","fridge","kettle","toaster","whisk","spatula","mug","blender"],
+  "Name 3 animals": ["cat","dog","lion","tiger","elephant","giraffe","zebra","monkey","bear","rabbit","horse","cow","sheep","fox","wolf","panda"],
+  "Name 3 red things": ["apple","tomato","rose","strawberry","fire truck","heart","cherry","ruby","stop sign","ladybug","pepper","lipstick"],
+  "Name 3 things that fly": ["bird","plane","airplane","helicopter","butterfly","bee","mosquito","eagle","kite","drone","bat","parrot"]
+};
 async function finishRush() {
-  stopGameTimer(); $("rushSubmitBtn").disabled = true;
-  const answers = ($("rushInput")?.value || "").split(",").map(x=>x.trim()).filter(Boolean);
-  if (answers.length >= 3) await submitWin();
-  else { $("gameFeedback").textContent = "Time! You need three answers to score."; $("gameFeedback").className = "feedback bad"; }
+  if (!state.game || state.game.rushFinished) return;
+  state.game.rushFinished = true;
+  stopGameTimer();
+  $("rushSubmitBtn").disabled = true;
+  const answers = ($("rushInput")?.value || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+  const accepted = rushAnswerSets[state.game.question.prompt] || [];
+  const valid = [...new Set(answers)].filter(answer => accepted.includes(answer));
+  if (valid.length >= 3) {
+    $("gameFeedback").textContent = `Great job — ${valid.length} valid answers!`;
+    $("gameFeedback").className = "feedback good";
+    await submitWin();
+  } else {
+    $("gameFeedback").textContent = `Time! You got ${valid.length}/3 valid answers. Try again next round.`;
+    $("gameFeedback").className = "feedback bad";
+  }
 }
 async function backToSelect() {
   stopGameTimer();
