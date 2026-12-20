@@ -147,8 +147,11 @@ async function joinRoom(name, code) {
 function selectedGame() {
   document.querySelectorAll(".game-select").forEach(b => b.classList.toggle("selected", b.dataset.game === state.selectedGame));
 }
-function newQuestion(gameId) {
-  const list = questions[gameId]; const item = list[Math.floor(Math.random() * list.length)];
+function newQuestion(gameId, used = []) {
+  const list = questions[gameId];
+  const available = list.filter(item => !used.includes(item[0]));
+  const pool = available.length ? available : list;
+  const item = pool[Math.floor(Math.random() * pool.length)];
   return gameId === "rush" ? { prompt:item[0], hint:item[1] } : { clue:item[0], answer:item[1], hint:item[2] };
 }
 async function hostCommand(command, extra = {}) {
@@ -162,9 +165,11 @@ async async function startGame() {
 }
 async function startRound(round) {
   if (!state.isHost) return;
-  const q = newQuestion(state.selectedGame);
+  const used = round === 1 ? [] : (state.room.game_state?.used_questions || []);
+  const q = newQuestion(state.selectedGame, used);
+  const questionKey = q.prompt || q.clue;
   try {
-    await hostCommand("start", { game_id:state.selectedGame, game_state:{ question:q, round, started_at:Date.now(), winner:null } });
+    await hostCommand("start", { game_id:state.selectedGame, game_state:{ question:q, round, used_questions:[...used, questionKey], started_at:Date.now(), winner:null } });
     loadGameFromRoom();
   } catch (e) { toast(e.message); }
 }
@@ -235,7 +240,7 @@ async async function submitWin() {
   try {
     await api(`/rooms/${state.room.code}/score`, {
       method:"POST",
-      body:{ player_id:state.playerId, player_token:state.playerToken, points:100 }
+      body:{ player_id:state.playerId, player_token:state.playerToken, points:100, answer:state.game.id === "rush" ? (state.game.validAnswers || []) : state.game.question.answer }
     });
     const snap = await api(`/rooms/${state.room.code}`);
     applySnapshot(snap);
@@ -301,6 +306,7 @@ async function finishRush() {
   const accepted = rushAnswerSets[state.game.question.prompt] || [];
   const valid = [...new Set(answers)].filter(answer => accepted.includes(answer));
   if (valid.length >= 3) {
+    state.game.validAnswers = valid;
     $("gameFeedback").textContent = `Great job — ${valid.length} valid answers!`;
     $("gameFeedback").className = "feedback good";
     await submitWin();
