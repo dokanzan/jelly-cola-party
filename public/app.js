@@ -17,21 +17,33 @@ const questions = {
     ["You wear these on your feet", "SHOES", "They come in pairs."],
     ["A place where you borrow books", "LIBRARY", "Shhh..."],
     ["A cold sweet treat on a stick", "ICEPOP", "It melts in the sun."],
-    ["The bright star at the center of our solar system", "SUN", "Look up during the day."]
+    ["The bright star at the center of our solar system", "SUN", "Look up during the day."],
+    ["The animal that says moo", "COW", "You might find it on a farm."],
+    ["You open it to enter a room", "DOOR", "It has a handle and hinges."],
+    ["A round fruit that keeps the doctor away", "APPLE", "It can be red or green."],
+    ["The opposite of night", "DAY", "The sun is usually out."]
   ],
   emoji: [
     ["🦁👑", "THE LION KING", "A royal animated adventure."],
     ["🍕🎉", "PIZZA PARTY", "A cheesy celebration."],
     ["🐠🔎", "FINDING NEMO", "A little fish goes missing."],
     ["🌧️🎀", "RAINBOW", "Think about what appears after rain."],
-    ["🕷️🧑", "SPIDERMAN", "A friendly neighborhood hero."]
+    ["🕷️🧑", "SPIDERMAN", "A friendly neighborhood hero."],
+    ["🧊👸", "FROZEN", "A chilly animated adventure."],
+    ["🐼🥋", "KUNG FU PANDA", "A clumsy hero who loves noodles."],
+    ["🦖🏝️", "JURASSIC PARK", "A dinosaur adventure."],
+    ["🐀👨‍🍳", "RATATOUILLE", "A tiny chef with a huge dream."]
   ],
   mystery: [
     ["🕶️", "SUNGLASSES", "You wear them when it's bright."],
     ["🍍", "PINEAPPLE", "A tropical fruit with a spiky crown."],
     ["🎸", "GUITAR", "A musical instrument with strings."],
     ["🧲", "MAGNET", "It attracts certain metals."],
-    ["🧁", "CUPCAKE", "A tiny cake, usually with frosting."]
+    ["🧁", "CUPCAKE", "A tiny cake, usually with frosting."],
+    ["🛼", "ROLLER SKATES", "Wheels for your feet."],
+    ["🧸", "TEDDY BEAR", "A cuddly stuffed friend."],
+    ["🪁", "KITE", "It dances in the wind on a string."],
+    ["🍿", "POPCORN", "A crunchy movie-night snack."]
   ],
   rush: [
     ["Name 3 fruits", "Say three fruits before the timer ends."],
@@ -45,6 +57,27 @@ const avatarSet = ["😎","🤩","🥳","😜","🦊","🐸","🧋","🍒","🦄
 function show(screenId) {
   document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === screenId));
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function playSfx(kind = "tap") {
+  if (!state.sound) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = kind === "win" ? [523,659,784,1046] : kind === "wrong" ? [180,140] : kind === "start" ? [440,660,880] : [620];
+    notes.forEach((frequency,index) => {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = kind === "wrong" ? "triangle" : "sine";
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(.0001,ctx.currentTime + index*.09);
+      gain.gain.exponentialRampToValueAtTime(.075,ctx.currentTime + index*.09 + .015);
+      gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime + index*.09 + .13);
+      oscillator.connect(gain); gain.connect(ctx.destination);
+      oscillator.start(ctx.currentTime + index*.09); oscillator.stop(ctx.currentTime + index*.09 + .14);
+    });
+    setTimeout(()=>ctx.close(),700);
+  } catch {}
 }
 function toast(message) {
   const el = $("toast"); el.textContent = message; el.classList.add("show");
@@ -107,7 +140,7 @@ function applySnapshot(snap) {
     }
   } else if (state.room.status === "results" && !$("resultsScreen").classList.contains("active")) {
     state.returnedToLobby = false;
-    renderResults(); show("resultsScreen");
+    renderResults(); show("resultsScreen"); launchConfetti();
   }
 }
 function renderPlayers() {
@@ -245,6 +278,7 @@ function revealHint(hint) {
 function guessLetter(letter) {
   if (state.game.guessed.includes(letter) || state.game.solved) return;
   state.game.guessed.push(letter);
+  playSfx("tap");
   if ([...state.game.question.answer].every(ch => ch === " " || state.game.guessed.includes(ch))) submitWin(state.game.question.answer);
   else renderGame();
 }
@@ -253,7 +287,7 @@ async function checkTextAnswer() {
   const answer = state.game.question.answer.toLowerCase();
   if (!value) return;
   if (value.replace(/[^a-z0-9]/g,"") === answer.replace(/[^a-z0-9]/g,"")) await submitWin(value);
-  else { const fb = $("gameFeedback"); fb.textContent = "Not quite — give it another shot!"; fb.className = "feedback bad"; }
+  else { playSfx("wrong"); const fb = $("gameFeedback"); fb.textContent = "Not quite — give it another shot!"; fb.className = "feedback bad"; }
 }
 async function submitWin(answer) {
   if (!state.game || state.game.solved || state.game.submitting) return;
@@ -269,6 +303,7 @@ async function submitWin(answer) {
     if (result.room) applySnapshot(result);
     const snap = result.room ? result : await api(`/rooms/${state.room.code}`);
     if (snap.room?.game_state?.winner) {
+      playSfx("win");
       state.game.winner = snap.room.game_state.winner;
       state.game.solved = true;
       renderWinnerState();
@@ -324,7 +359,7 @@ function renderWinnerState() {
         if (!state.isHost || !state.game?.winner || state.lastStartedAt !== roundStartedAt) return;
         if (state.game.round < 3) await nextRound();
         else {
-          try { await hostCommand("results"); renderResults(); show("resultsScreen"); launchConfetti(); }
+          try { await hostCommand("results"); renderResults(); show("resultsScreen"); }
           catch (e) { toast(e.message); }
         }
       }, 3600);
@@ -336,6 +371,7 @@ function renderWinnerState() {
 function stopGameTimer() { if (state.timer) clearInterval(state.timer); state.timer = null; }
 function startRush() {
   state.game.rushFinished = false;
+  playSfx("start");
   state.timeLeft = 5; $("rushStartBtn").disabled = true; $("rushSubmitBtn").disabled = false; $("rushInput").focus();
   state.timer = setInterval(() => {
     state.timeLeft -= .1; $("rushTimer").textContent = Math.max(0,state.timeLeft).toFixed(1);
@@ -420,7 +456,7 @@ function launchConfetti() {
 }
 async function endParty() {
   if (!state.isHost) return;
-  try { await hostCommand("results"); renderResults(); show("resultsScreen"); } catch (e) { toast(e.message); }
+  try { await hostCommand("results"); renderResults(); show("resultsScreen"); launchConfetti(); } catch (e) { toast(e.message); }
 }
 function bindEvents() {
   $("createRoomBtn").onclick = createRoom;
@@ -432,7 +468,7 @@ function bindEvents() {
   $("startGameBtn").onclick = startGame;
   $("copyCodeBtn").onclick = async () => { try { await navigator.clipboard.writeText(state.room.code); toast("Party code copied!"); } catch { toast(`Party code: ${state.room.code}`); } };
   $("gameBackBtn").onclick = backToSelect;
-  $("soundToggle").onclick = () => { state.sound = !state.sound; $("soundToggle").style.background = state.sound ? "#f6d4a9" : "#fff8ed"; toast(state.sound ? "Sound toggle is ready for game audio." : "Sound off"); };
+  $("soundToggle").onclick = () => { state.sound = !state.sound; $("soundToggle").style.background = state.sound ? "#f6d4a9" : "#fff8ed"; $("soundToggle").textContent = state.sound ? "♫" : "♪"; toast(state.sound ? "Arcade sounds on!" : "Sound off"); if (state.sound) playSfx("win"); };
 }
 selectedGame();
 bindEvents();
