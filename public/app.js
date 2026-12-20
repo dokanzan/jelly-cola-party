@@ -135,6 +135,7 @@ function applySnapshot(snap) {
   } else if (state.room.status === "playing" && (!state.returnedToLobby || state.room.game_state?.started_at !== state.lastStartedAt)) {
     if (!$("gameScreen").classList.contains("active") || state.room.game_state?.started_at !== state.lastStartedAt) loadGameFromRoom();
     else if (state.game && state.room.game_state?.winner && !state.game.winner) {
+      playSfx("win");
       state.game.winner = state.room.game_state.winner;
       renderWinnerState();
     }
@@ -303,7 +304,6 @@ async function submitWin(answer) {
     if (result.room) applySnapshot(result);
     const snap = result.room ? result : await api(`/rooms/${state.room.code}`);
     if (snap.room?.game_state?.winner) {
-      playSfx("win");
       state.game.winner = snap.room.game_state.winner;
       state.game.solved = true;
       renderWinnerState();
