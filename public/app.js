@@ -146,6 +146,8 @@ async function joinRoom(name, code) {
 }
 function selectedGame() {
   document.querySelectorAll(".game-select").forEach(b => b.classList.toggle("selected", b.dataset.game === state.selectedGame));
+  const startButton = $("startGameBtn");
+  if (startButton) startButton.innerHTML = `Start ${games[state.selectedGame].title} <span>↗</span>`;
 }
 function newQuestion(gameId, used = []) {
   const list = questions[gameId];
@@ -197,6 +199,7 @@ function loadGameFromRoom() {
 function renderGame() {
   const { id, question } = state.game;
   const content = $("gameContent"), actions = $("gameActions");
+  content.className = `game-content game-content-${id}`;
   $("gameActions").innerHTML = "";
   if (id === "word") {
     const answer = question.answer;
@@ -275,7 +278,7 @@ function renderWinnerState() {
   if (state.isHost) {
     nav.innerHTML = state.game.round < 3
       ? `<button class="btn btn-primary" id="nextRoundBtn">Next round ${state.game.round + 1} of 3 ↗</button><button class="btn btn-ghost" id="gameEndPartyBtn">End party &amp; show scores</button>`
-      : `<button class="btn btn-primary" id="nextRoundBtn">Finish 3 rounds · Back to lobby ↗</button><button class="btn btn-ghost" id="gameEndPartyBtn">End party &amp; show scores</button>`;
+      : `<button class="btn btn-primary" id="nextRoundBtn">Finish game · Back to lobby ↗</button><button class="btn btn-ghost" id="gameEndPartyBtn">End party &amp; show scores</button>`;
     $("nextRoundBtn").onclick = nextRound;
     $("gameEndPartyBtn").onclick = endParty;
   } else {
